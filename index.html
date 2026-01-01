@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steps to Miles</title>
+
+  <!-- PWA Meta -->
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Steps → Miles" />
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f7fa;
+      margin: 0;
+      padding: 1rem;
+    }
+
+    .container {
+      max-width: 420px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 1.25rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.6rem 0.7rem;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin-bottom: 1rem;
+      box-sizing: border-box;
+    }
+
+    input[readonly] {
+      background-color: #f0f2f5;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.7rem;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: none;
+      background: #2563eb;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      margin-bottom: 0.75rem;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: #666;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Steps to Miles</h1>
+
+    <label for="steps">Steps:</label>
+    <input
+      type="number"
+      id="steps"
+      inputmode="numeric"
+      placeholder="Enter steps"
+    />
+
+    <label for="miles">Miles:</label>
+    <input
+      type="text"
+      id="miles"
+      readonly
+      placeholder="0.00"
+    />
+
+    <button id="installBtn">Install to Home Screen</button>
+
+    <div class="note">Steps per Mile = 2300</div>
+    <div class="note">Steps per 5 Miles = 11500</div>
+  </div>
+
+  <script>
+    /* ===== Steps → Miles ===== */
+    const stepsInput = document.getElementById("steps");
+    const milesInput = document.getElementById("miles");
+
+    stepsInput.addEventListener("input", () => {
+      const steps = parseFloat(stepsInput.value);
+      milesInput.value =
+        !isNaN(steps) && steps >= 0 ? (steps / 2300).toFixed(2) : "";
+    });
+
+    /* ===== Install to Home Screen ===== */
+    let deferredPrompt;
+    const installBtn = document.getElementById("installBtn");
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = "block";
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = "none";
+    });
+
+    /* ===== Minimal Service Worker (inline) ===== */
+    if ("serviceWorker" in navigator) {
+      const swCode = `
+        self.addEventListener('install', e => self.skipWaiting());
+        self.addEventListener('fetch', e => {});
+      `;
+      const blob = new Blob([swCode], { type: "text/javascript" });
+      const swUrl = URL.createObjectURL(blob);
+      navigator.serviceWorker.register(swUrl);
+    }
+
+    /* ===== Dynamic Manifest (inline) ===== */
+    const manifest = {
+      name: "Steps to Miles",
+      short_name: "Steps→Miles",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#ffffff",
+      theme_color: "#2563eb",
+      icons: []
+    };
+
+    const manifestBlob = new Blob(
+      [JSON.stringify(manifest)],
+      { type: "application/json" }
+    );
+    const manifestURL = URL.createObjectURL(manifestBlob);
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = manifestURL;
+    document.head.appendChild(link);
+  </script>
+</body>
+</html>
